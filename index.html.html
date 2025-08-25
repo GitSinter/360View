@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>360° Viewer Transparent Background</title>
+<style>
+  body {
+    margin: 0;
+    background: #fafdff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    user-select: none;
+    font-family: Arial, sans-serif;
+    color: white;
+  }
+  #viewer {
+    width: 800px;
+    height: 600px;
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    cursor: grab;
+    border-radius: 8px;
+    position: relative;
+    z-index: 5;
+    margin-top: 10px;
+    border: none;
+  }
+  #viewer.grabbing {
+    cursor: grabbing;
+  }
+
+  /* Harku pothuajse 360° me ngjyrë gri të zbehtë, më i madh dhe më i ulët */
+  .arc {
+    position: absolute;
+    bottom: 150px; /* e afrojmë më shumë nga poshtë */
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60%;
+    height: 220px;
+    border: 1px solid rgba(70, 130, 180, 0.4);
+    border-top-color: transparent;
+    border-radius: 90%;
+    z-index: 2;
+    pointer-events: none;
+    clip-path: polygon(
+      0% 0%, 100% 0%, 100% 100%, 
+      57% 100%, 52% 93%, 48% 93%, 42% 100%, 
+      0% 100%
+    );
+  }
+
+  #arc-center {
+    position: absolute;
+    bottom: 135px; /* E vendosim brenda harkut */
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: px;
+    z-index: 3;
+    user-select: none;
+    font-weight: bold;
+    font-size: 20px;
+    color: rgba(102, 102, 102, 0.6);
+    font-family: Arial, sans-serif;
+  }
+
+  /* Stil për shigjetat dhe tekstin 360° */
+  .arrow {
+    cursor: pointer;
+    font-size: 24px;
+    user-select: none;
+    color: grey;
+    transition: color 0.3s ease;
+    padding: 0 0px;
+  }
+  .arrow:hover,
+  .arrow.active {
+    color: #6699ff;
+  }
+
+  /* Vetëm një rreth i vogël rreth 360°, pa rectangle */
+  .center-text {
+    width: 70px;
+    height: 36px;
+    border: 1px solid rgba(102, 102, 102, 0.6);
+    border-radius: 18px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    user-select: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="viewer"></div>
+
+<div class="arc"></div>
+
+<div id="arc-center">
+  <div class="arrow" id="left-arrow">◀</div>
+  <div class="center-text">360°</div>
+  <div class="arrow" id="right-arrow">▶</div>
+</div>
+
+<script>
+  const viewer = document.getElementById('viewer');
+  const leftArrow = document.getElementById('left-arrow');
+  const rightArrow = document.getElementById('right-arrow');
+  const arc = document.querySelector('.arc');
+  const arcCenter = document.getElementById('arc-center');
+
+  const images = [
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133578_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0006.webp?itok=cxGKqLMo",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133580_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0007.webp?itok=pxx-WS7u",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133581_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0008.webp?itok=8CXhDJOG",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/images/133579_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0009.webp?itok=7gvER-Yk",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133588_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0010.webp?itok=u6E5y4Re",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133589_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0011.webp?itok=c2IQlPae",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133590_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0012.webp?itok=VsL8SsL-",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133591_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0013.webp?itok=vyYpyRg8",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133592_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0014.webp?itok=tilK3Z1q",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133593_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0015.webp?itok=Bc7HCpX0",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133594_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0016.webp?itok=QCh9VYOq",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133595_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0017.webp?itok=rBQlt-k2",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133596_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0018.webp?itok=4Ho4LhHZ",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133597_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0019.webp?itok=RtrYkjjd",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133599_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0020.webp?itok=1g8IbUhP",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133598_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0021.webp?itok=aX9MicBP",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133600_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0022.webp?itok=aLk1qmse",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133601_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0023.webp?itok=j3AbaxSN",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133602_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0024.webp?itok=zBCIuNS7",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133603_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0025.webp?itok=D9KzgbFq",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133604_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0026.webp?itok=vA5q22Vm",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133605_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0027.webp?itok=rrtpCbUU",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133606_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0028.webp?itok=8SbEv0zj",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133607_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0029.webp?itok=4I7SIAqe",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133608_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0030.webp?itok=cxKmKcAQ",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133609_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0031.webp?itok=b-g4SoR9",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133610_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0032.webp?itok=vtwEVmfb",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133611_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0033.webp?itok=mn5IcLiX",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133612_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0034.webp?itok=Silcp5HS",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133613_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0035.webp?itok=-cvEgwQy",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133614_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0036.webp?itok=TGQKmQLt",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133615_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0037.webp?itok=6kBSkUnK",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133616_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0038.webp?itok=Y08gL0Xt",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133617_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0039.webp?itok=9BRg9zDY",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133618_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0040.webp?itok=bLXDcLoy",
+    "https://www.reynaers.com/sites/default/files/public/styles/360_degree/public/inriver/360_degrees/133619_inva-004460__ML_10_-_WINDOW_FUNCTIONAL_INWARD_OPENING__V1__corr2_Final_Render_0041.webp?itok=lBzBhc2B",
+
+  ];
+
+  let currentIndex = 0;
+  viewer.style.backgroundImage = `url(${images[currentIndex]})`;
+
+  leftArrow.addEventListener('click', () => {
+    currentIndex = (currentIndex - 1 + images.length) % images.length;
+    viewer.style.backgroundImage = `url(${images[currentIndex]})`;
+  });
+
+  rightArrow.addEventListener('click', () => {
+    currentIndex = (currentIndex + 1) % images.length;
+    viewer.style.backgroundImage = `url(${images[currentIndex]})`;
+  });
+
+  // Drag
+  let isDragging = false;
+  let startX = 0;
+
+  viewer.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    startX = e.clientX;
+    viewer.classList.add('grabbing');
+
+    // Fsheh rrethin dhe shigjetat me tekstin gjatë drag
+    arc.style.display = 'none';
+    arcCenter.style.display = 'none';
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!isDragging) return;
+    isDragging = false;
+    viewer.classList.remove('grabbing');
+
+    // Shfaq përsëri rrethin dhe shigjetat me tekstin
+    arc.style.display = 'block';
+    arcCenter.style.display = 'flex';
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - startX;
+    if (dx > 15) {
+      rightArrow.click();
+      startX = e.clientX;
+    } else if (dx < -15) {
+      leftArrow.click();
+      startX = e.clientX;
+    }
+  });
+
+  // Navigim me tastet e tastierës
+  window.addEventListener('keydown', (e) => {
+    if (e.key === "ArrowLeft") {
+      leftArrow.click();
+    } else if (e.key === "ArrowRight") {
+      rightArrow.click();
+    }
+  });
+</script>
+
+</body>
+</html>
